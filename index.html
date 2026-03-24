@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>交易日誌 | Trading Journal</title>
+<style>
+/* ═══ THEME VARIABLES ═══ */
+:root {
+  --bg:#0f1117; --surface:#1a1d27; --surface2:#232733; --border:#2e3345;
+  --text:#e4e6ef; --text2:#8b8fa3; --accent:#6c5ce7; --accent2:#a29bfe;
+  --green:#00cec9; --green-bg:rgba(0,206,201,.12); --red:#ff6b6b; --red-bg:rgba(255,107,107,.12);
+  --yellow:#feca57; --radius:10px;
+}
+[data-theme="light"] {
+  --bg:#f0f2f5; --surface:#ffffff; --surface2:#f7f8fa; --border:#e0e3eb;
+  --text:#1a1d27; --text2:#6b7280; --accent:#6c5ce7; --accent2:#5b4cdb;
+  --green:#0a9e9a; --green-bg:rgba(10,158,154,.1); --red:#e53e3e; --red-bg:rgba(229,62,62,.1);
+  --yellow:#d69e2e;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s}
+
+/* ═══ NAV ═══ */
+.nav{display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;flex-wrap:wrap}
+.nav-logo{font-size:18px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+.nav-tabs{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0}
+.nav-tab{padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--text2);transition:.2s;border:none;background:none;white-space:nowrap;flex-shrink:0}
+.nav-tab:hover{color:var(--text);background:var(--surface2)}
+.nav-tab.active{color:var(--accent2);background:rgba(108,92,231,.15)}
+.nav-right{display:flex;gap:6px;align-items:center;margin-left:auto}
+.account-sel{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:5px 10px;color:var(--text);font-size:12px;cursor:pointer}
+
+/* ═══ LAYOUT ═══ */
+.container{max-width:1200px;margin:0 auto;padding:16px}
+.page{display:none}.page.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;transition:background .3s,border .3s}
+.card-title{font-size:15px;font-weight:600;margin-bottom:14px}
+
+/* ═══ STATS ═══ */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center;transition:background .3s}
+.stat-value{font-size:24px;font-weight:700;margin-bottom:2px}
+.stat-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+
+/* ═══ FORM ═══ */
+.form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+.form-group label{font-size:11px;color:var(--text2);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.form-group input,.form-group select,.form-group textarea{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;outline:none;transition:.2s;font-family:inherit}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent)}
+.form-group textarea{resize:vertical;min-height:60px}
+.form-group select option{background:var(--surface2);color:var(--text)}
+
+/* ═══ STARS ═══ */
+.stars{display:flex;gap:4px}
+.star{font-size:22px;cursor:pointer;color:var(--border);transition:.15s}
+.star.active{color:var(--yellow)}
+.star:hover{transform:scale(1.15)}
+
+/* ═══ BUTTONS ═══ */
+.btn{padding:9px 18px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}.btn-secondary:hover{border-color:var(--accent)}
+.btn-danger{background:var(--red-bg);color:var(--red)}.btn-danger:hover{background:rgba(255,107,107,.25)}
+.btn-success{background:var(--green);color:#fff;font-weight:700}.btn-success:hover{opacity:.9}
+.btn-sm{padding:5px 12px;font-size:11px}
+.btn-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn-icon{background:none;border:1px solid var(--border);color:var(--text2);width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:.2s}
+.btn-icon:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ═══ TABLE ═══ */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:8px 10px;color:var(--text2);font-weight:500;font-size:10px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:hover td{background:rgba(108,92,231,.04)}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600}
+.badge-long{background:var(--green-bg);color:var(--green)}
+.badge-short{background:var(--red-bg);color:var(--red)}
+.badge-session{background:rgba(254,202,87,.12);color:var(--yellow)}
+.pnl-pos{color:var(--green);font-weight:600}.pnl-neg{color:var(--red);font-weight:600}.pnl-zero{color:var(--text2)}
+.mini-stars{color:var(--yellow);font-size:11px;letter-spacing:1px}
+.action-btns{display:flex;gap:4px}
+
+/* ═══ STRATEGY TABLE ═══ */
+.strat-table{width:100%;border-collapse:collapse;margin-top:10px}
+.strat-table th,.strat-table td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);font-size:12px}
+.strat-bar-bg{background:var(--surface2);border-radius:4px;height:7px;width:100%;overflow:hidden}
+.strat-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--green))}
+
+/* ═══ CHART ═══ */
+.chart-container{position:relative;height:220px;margin-top:10px}
+.chart-canvas{width:100%;height:100%}
+
+/* ═══ HEATMAP ═══ */
+.heatmap-wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.heatmap-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.hm-cell{width:28px;height:28px;border-radius:4px;background:var(--surface2);position:relative;cursor:default;font-size:9px;display:flex;align-items:center;justify-content:center;color:var(--text2);transition:.15s}
+.hm-cell:hover{outline:2px solid var(--accent);z-index:1}
+.hm-cell.empty{background:transparent;cursor:default}
+.hm-cell.empty:hover{outline:none}
+.hm-header{font-size:10px;color:var(--text2);text-align:center;font-weight:500}
+.hm-legend{display:flex;gap:3px;align-items:center;font-size:10px;color:var(--text2)}
+.hm-legend-box{width:12px;height:12px;border-radius:2px}
+.hm-month-nav{display:flex;align-items:center;gap:10px}
+.hm-month-nav button{background:none;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px}
+.hm-month-label{font-size:14px;font-weight:600;min-width:120px;text-align:center}
+
+/* ═══ SESSION STATS ═══ */
+.session-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sess-card{background:var(--surface2);border-radius:var(--radius);padding:16px;text-align:center}
+.sess-card .sess-name{font-size:14px;font-weight:600;margin-bottom:8px}
+.sess-card .sess-wr{font-size:22px;font-weight:700;margin-bottom:2px}
+.sess-card .sess-detail{font-size:11px;color:var(--text2)}
+
+/* ═══ MODAL ═══ */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;justify-content:center;align-items:center;padding:16px}
+.modal-overlay.active{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;max-width:640px;width:100%;max-height:85vh;overflow-y:auto}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:14px}
+
+/* ═══ FILTER ═══ */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.filter-bar select,.filter-bar input{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--text);font-size:12px;outline:none}
+
+/* ═══ IMPORT ═══ */
+.import-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:40px 20px;text-align:center;cursor:pointer;transition:.25s;position:relative}
+.import-zone:hover,.import-zone.dragover{border-color:var(--accent);background:rgba(108,92,231,.06)}
+.import-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.import-zone p{color:var(--text2);font-size:13px}
+.mapping-grid{display:grid;grid-template-columns:1fr 28px 1fr;gap:8px;align-items:center;margin:14px 0}
+.mapping-grid .arrow{text-align:center;color:var(--text2);font-size:15px}
+.mapping-grid select{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 8px;color:var(--text);font-size:12px}
+.mapping-grid .field-label{font-size:12px;color:var(--accent2);font-weight:500;text-align:right}
+.import-preview-wrap{max-height:380px;overflow:auto;border:1px solid var(--border);border-radius:8px}
+.import-table{width:100%;border-collapse:collapse;font-size:11px}
+.import-table th{position:sticky;top:0;background:var(--surface);padding:6px;font-size:9px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+.import-table td{padding:4px}
+.import-table input,.import-table select{background:var(--bg);border:1px solid transparent;border-radius:4px;padding:3px 5px;color:var(--text);font-size:11px;width:100%;min-width:55px}
+.import-table input:focus,.import-table select:focus{border-color:var(--accent);outline:none}
+.import-table .row-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;padding:2px 5px;border-radius:4px}
+.step-indicator{display:flex;gap:0;margin-bottom:20px}
+.step{flex:1;text-align:center;padding:8px;font-size:12px;color:var(--text2);background:var(--surface2);border-bottom:3px solid transparent;transition:.2s}
+.step:first-child{border-radius:8px 0 0 0}.step:last-child{border-radius:0 8px 0 0}
+.step.active{color:var(--accent2);border-bottom-color:var(--accent);background:rgba(108,92,231,.08)}
+.step.done{color:var(--green);border-bottom-color:var(--green)}
+.step-num{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:50%;background:var(--border);color:var(--bg);font-size:10px;font-weight:700;margin-right:4px}
+.step.active .step-num{background:var(--accent)}.step.done .step-num{background:var(--green)}
+
+/* ═══ TIMELINE ═══ */
+.timeline{position:relative;padding-left:30px}
+.timeline::before{content:'';position:absolute;left:12px;top:0;bottom:0;width:2px;background:var(--border)}
+.tl-item{position:relative;margin-bottom:20px}
+.tl-dot{position:absolute;left:-24px;top:4px;width:12px;height:12px;border-radius:50%;border:2px solid var(--border);background:var(--surface)}
+.tl-item.win .tl-dot{border-color:var(--green);background:var(--green-bg)}
+.tl-item.loss .tl-dot{border-color:var(--red);background:var(--red-bg)}
+.tl-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;cursor:pointer;transition:.2s}
+.tl-card:hover{border-color:var(--accent)}
+.tl-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px}
+.tl-date{font-size:11px;color:var(--text2)}
+.tl-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tl-thumb{width:100%;max-height:120px;object-fit:cover;border-radius:6px;margin-top:8px;border:1px solid var(--border)}
+
+/* ═══ JOURNAL ═══ */
+.journal-entry{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:12px}
+.journal-entry .je-date{font-size:13px;font-weight:600;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.journal-entry .je-body{font-size:13px;line-height:1.7;color:var(--text2);white-space:pre-wrap}
+
+/* ═══ RULES PAGE ═══ */
+.rules-editor{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:16px;min-height:300px;font-size:14px;color:var(--text);line-height:1.8;outline:none;white-space:pre-wrap;font-family:inherit}
+.rules-editor:focus{border-color:var(--accent)}
+.rules-reminder{background:rgba(108,92,231,.1);border:1px solid var(--accent);border-radius:8px;padding:16px;margin-bottom:16px;font-size:13px;line-height:1.7;white-space:pre-wrap}
+
+/* ═══ BACKUP TOAST ═══ */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius);padding:16px 20px;z-index:300;display:none;box-shadow:0 8px 32px rgba(0,0,0,.3);max-width:340px}
+.toast.show{display:block;animation:slideUp .3s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.toast-title{font-size:13px;font-weight:600;margin-bottom:6px}
+.toast-body{font-size:12px;color:var(--text2);margin-bottom:10px}
+
+/* ═══ SCREENSHOT ═══ */
+.screenshot-zone{border:2px dashed var(--border);border-radius:8px;padding:20px;text-align:center;cursor:pointer;position:relative;transition:.2s;min-height:80px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px}
+.screenshot-zone:hover{border-color:var(--accent)}
+.screenshot-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.screenshot-zone .ss-hint{font-size:12px;color:var(--text2)}
+.screenshot-preview{position:relative;display:inline-block;margin-top:8px;margin-right:8px}
+.screenshot-preview img{max-width:200px;max-height:140px;border-radius:8px;border:1px solid var(--border)}
+.screenshot-preview .ss-remove{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.7);color:#fff;border:none;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:14px;line-height:24px;text-align:center}
+
+/* ═══ EMPTY ═══ */
+.empty-state{text-align:center;padding:50px 20px;color:var(--text2)}
+.empty-state p{font-size:14px}
+
+/* ═══ SCROLLBAR ═══ */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:768px){
+  .form-grid{grid-template-columns:1fr 1fr}
+  .stats-row{grid-template-columns:1fr 1fr}
+  .session-cards{grid-template-columns:1fr}
+  .nav{padding:10px 12px}
+  .nav-tabs{order:3;width:100%;justify-content:flex-start}
+  .nav-right{order:2}
+  .container{padding:10px}
+  .card{padding:14px}
+  .hm-cell{width:22px;height:22px;font-size:8px}
+}
+@media(max-width:480px){
+  .form-grid{grid-template-columns:1fr}
+  .nav-tab{padding:6px 10px;font-size:12px}
+  .btn{padding:8px 14px;font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">Trading Journal</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-page="dashboard">儀表板</button>
+    <button class="nav-tab" data-page="trades">紀錄</button>
+    <button class="nav-tab" data-page="timeline">時間軸</button>
+    <button class="nav-tab" data-page="new-trade">新增</button>
+    <button class="nav-tab" data-page="journal">覆盤</button>
+    <button class="nav-tab" data-page="rules">規則</button>
+    <button class="nav-tab" data-page="import">匯入</button>
+    <button class="nav-tab" data-page="settings">設定</button>
+  </div>
+  <div class="nav-right">
+    <select class="account-sel" id="account-sel" onchange="switchAccount(this.value)"></select>
+    <button class="btn-icon" onclick="toggleTheme()" title="切換主題">&#9684;</button>
+  </div>
+</nav>
+
+<div class="container">
+
+<!-- ═══ DASHBOARD ═══ -->
+<div id="page-dashboard" class="page active">
+  <div id="rules-reminder-box"></div>
+  <div class="stats-row" id="stats-row"></div>
+  <div class="card">
+    <div class="card-title">月曆熱力圖</div>
+    <div class="heatmap-wrap">
+      <div class="hm-month-nav">
+        <button onclick="hmNav(-1)">&lt;</button>
+        <div class="hm-month-label" id="hm-month-label"></div>
+        <button onclick="hmNav(1)">&gt;</button>
+      </div>
+      <div class="hm-legend">
+        <span>虧損</span><div class="hm-legend-box" style="background:var(--red)"></div>
+        <div class="hm-legend-box" style="background:var(--surface2)"></div>
+        <div class="hm-legend-box" style="background:var(--green)"></div><span>獲利</span>
+      </div>
+    </div>
+    <div class="heatmap-grid" id="hm-weekday-headers"></div>
+    <div class="heatmap-grid" id="hm-grid"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div class="card">
+      <div class="card-title">累計損益曲線</div>
+      <div class="chart-container"><canvas id="pnlChart" class="chart-canvas"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">盤別表現分析</div>
+      <div class="session-cards" id="session-cards"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">各策略勝率分析</div>
+    <div class="table-wrap">
+      <table class="strat-table" id="strat-table"><thead><tr><th>策略</th><th>交易次數</th><th>勝率</th><th style="width:35%"></th><th>平均 R:R</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TRADES LIST ═══ -->
+<div id="page-trades" class="page">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div class="card-title" style="margin:0">交易紀錄</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-secondary btn-sm" onclick="exportCSV()">匯出 CSV</button>
+        <button class="btn btn-primary btn-sm" onclick="switchPage('new-trade')">+ 新增</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <select id="filter-direction"><option value="">所有方向</option><option value="Long">Long</option><option value="Short">Short</option></select>
+      <select id="filter-session"><option value="">所有盤別</option><option value="亞盤">亞盤</option><option value="歐盤">歐盤</option><option value="美盤">美盤</option></select>
+      <select id="filter-setup"><option value="">所有策略</option></select>
+      <select id="filter-result"><option value="">所有結果</option><option value="win">獲利</option><option value="loss">虧損</option><option value="be">打平</option></select>
+      <input type="text" id="filter-search" placeholder="搜尋品種/備註...">
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>日期</th><th>品種</th><th>方向</th><th>盤別</th><th>策略</th><th>Entry</th><th>SL</th><th>TP</th><th>R:R</th><th>損益</th><th>評分</th><th>操作</th></tr></thead><tbody id="trades-tbody"></tbody></table>
+    </div>
+    <div id="trades-empty" class="empty-state" style="display:none"><p>尚無交易紀錄</p></div>
+  </div>
+</div>
+
+<!-- ═══ TIMELINE ═══ -->
+<div id="page-timeline" class="page">
+  <div class="card">
+    <div class="card-title">交易時間軸</div>
+    <div class="timeline" id="timeline-container"></div>
+    <div id="timeline-empty" class="empty-state" style="display:none"><p>尚無交易紀錄</p></div>
+  </div>
+</div>
+
+<!-- ═══ NEW TRADE ═══ -->
+<div id="page-new-trade" class="page">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div class="card-title" style="margin:0" id="form-title">新增交易</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-secondary btn-sm" id="btn-copy-last" onclick="copyLastTrade()" style="display:none">複製上一筆</button>
+        <button class="btn btn-secondary btn-sm" id="btn-toggle-mode" onclick="toggleQuickMode()">完整模式</button>
+      </div>
+    </div>
+    <input type="hidden" id="edit-id" value="">
+    <div class="form-grid" id="trade-form">
+      <div class="form-group"><label>日期</label><input type="date" id="f-date"></div>
+      <div class="form-group"><label>品種</label><input type="text" id="f-symbol" value="NAS100" list="symbol-list"><datalist id="symbol-list"><option value="NAS100"><option value="US30"><option value="SPX500"><option value="XAUUSD"><option value="EURUSD"><option value="GBPUSD"><option value="USDJPY"><option value="BTCUSD"></datalist></div>
+      <div class="form-group"><label>方向</label><select id="f-direction"><option value="Long">Long</option><option value="Short">Short</option></select></div>
+      <div class="form-group"><label>盤別</label><select id="f-session"><option value="亞盤">亞盤</option><option value="歐盤">歐盤</option><option value="美盤">美盤</option></select></div>
+      <div class="form-group detail-field"><label>Setup 策略</label><select id="f-setup"><option value="BOS+FVG">BOS + FVG</option><option value="CHoCH+OB">CHoCH + OB</option><option value="Liquidity Sweep">Liquidity Sweep</option><option value="FVG Retest">FVG Retest</option><option value="OB Mitigation">OB Mitigation</option><option value="Breaker Block">Breaker Block</option><option value="Displacement+FVG">Displacement + FVG</option><option value="ICT Silver Bullet">ICT Silver Bullet</option><option value="ICT Killzone">ICT Killzone</option><option value="SMT Divergence">SMT Divergence</option><option value="Other">其他</option></select></div>
+      <div class="form-group"><label>Entry</label><input type="number" step="any" id="f-entry" placeholder="進場價"></div>
+      <div class="form-group"><label>SL</label><input type="number" step="any" id="f-sl" placeholder="止損價"></div>
+      <div class="form-group"><label>TP</label><input type="number" step="any" id="f-tp" placeholder="止盈價"></div>
+      <div class="form-group"><label>R:R（自動計算）</label><input type="number" step="any" id="f-rr" placeholder="自動"></div>
+      <div class="form-group"><label>損益（$）</label><input type="number" step="any" id="f-pnl" placeholder="損益"></div>
+      <div class="form-group"><label>結果</label><select id="f-result"><option value="win">獲利 Win</option><option value="loss">虧損 Loss</option><option value="be">打平 B/E</option></select></div>
+      <div class="form-group detail-field"><label>執行評分</label><div class="stars" id="f-stars"><span class="star" data-v="1">&#9733;</span><span class="star" data-v="2">&#9733;</span><span class="star" data-v="3">&#9733;</span><span class="star" data-v="4">&#9733;</span><span class="star" data-v="5">&#9733;</span></div></div>
+      <div class="form-group full detail-field"><label>交易截圖</label><div class="screenshot-zone" id="ss-zone"><input type="file" id="f-screenshot" accept="image/*" multiple><span class="ss-hint">點擊或拖曳上傳截圖（可多張）</span></div><div id="ss-previews"></div></div>
+      <div class="form-group full detail-field"><label>進場理由</label><textarea id="f-reason" placeholder="進場邏輯、結構分析..."></textarea></div>
+      <div class="form-group full detail-field"><label>交易心得</label><textarea id="f-notes" placeholder="覆盤反思、改進要點..."></textarea></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveTrade()">儲存交易</button>
+      <button class="btn btn-secondary" onclick="resetForm();switchPage('trades')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ JOURNAL ═══ -->
+<div id="page-journal" class="page">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div class="card-title" style="margin:0">覆盤日記</div>
+      <div style="display:flex;gap:6px">
+        <select id="journal-type" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text);font-size:12px"><option value="daily">每日覆盤</option><option value="weekly">每週覆盤</option></select>
+        <button class="btn btn-primary btn-sm" onclick="openJournalEditor()">+ 新增覆盤</button>
+      </div>
+    </div>
+    <div id="journal-list"></div>
+    <div id="journal-empty" class="empty-state" style="display:none"><p>尚無覆盤日記</p></div>
+  </div>
+</div>
+
+<!-- ═══ RULES ═══ -->
+<div id="page-rules" class="page">
+  <div class="card">
+    <div class="card-title">我的交易規則</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:12px">寫下你的交易計畫和規則，每次開啟 App 時會在儀表板提醒你。</p>
+    <div class="rules-editor" id="rules-editor" contenteditable="true"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveRules()">儲存規則</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ IMPORT ═══ -->
+<div id="page-import" class="page">
+  <div class="card">
+    <div class="card-title">匯入 CSV</div>
+    <div class="step-indicator"><div class="step active" id="step1"><span class="step-num">1</span>上傳</div><div class="step" id="step2"><span class="step-num">2</span>對應</div><div class="step" id="step3"><span class="step-num">3</span>預覽</div><div class="step" id="step4"><span class="step-num">4</span>完成</div></div>
+    <div id="import-step1">
+      <div class="import-zone" id="drop-zone"><input type="file" id="csv-file" accept=".csv,.tsv,.txt"><p>拖曳 CSV 或<strong style="color:var(--accent2)">點擊選擇</strong></p></div>
+    </div>
+    <div id="import-step2" style="display:none"><p style="font-size:13px;color:var(--text2);margin-bottom:10px">偵測到 <strong id="csv-col-count" style="color:var(--text)"></strong></p><div class="mapping-grid" id="mapping-grid"></div><div class="btn-row"><button class="btn btn-secondary" onclick="goImportStep(1)">上一步</button><button class="btn btn-primary" onclick="applyMappingAndPreview()">下一步</button></div></div>
+    <div id="import-step3" style="display:none"><div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><span style="font-size:12px;color:var(--text2)">共 <strong id="preview-total">0</strong> 筆，已選 <strong id="preview-selected">0</strong> 筆</span><label style="font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="select-all-import" checked style="accent-color:var(--accent)"> 全選</label><button class="btn btn-danger btn-sm" onclick="deleteSelectedImport()">刪除已選</button><div style="flex:1"></div><select id="import-mode" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:5px 8px;color:var(--text);font-size:12px"><option value="append">追加</option><option value="replace">取代</option></select></div><div class="import-preview-wrap"><table class="import-table"><thead><tr><th></th><th>日期</th><th>品種</th><th>方向</th><th>盤別</th><th>策略</th><th>Entry</th><th>SL</th><th>TP</th><th>R:R</th><th>損益</th><th>結果</th><th>評分</th><th>理由</th><th>心得</th><th></th></tr></thead><tbody id="import-tbody"></tbody></table></div><div class="btn-row"><button class="btn btn-secondary" onclick="goImportStep(2)">上一步</button><button class="btn btn-success" onclick="confirmImport()">確認匯入</button></div></div>
+    <div id="import-step4" style="display:none"><div style="text-align:center;padding:40px"><div style="font-size:48px;color:var(--green)">&#10003;</div><p style="font-size:14px;margin:10px 0">成功匯入 <strong id="import-done-count">0</strong> 筆</p><div class="btn-row" style="justify-content:center"><button class="btn btn-primary" onclick="switchPage('trades')">查看紀錄</button><button class="btn btn-secondary" onclick="resetImport();goImportStep(1)">繼續匯入</button></div></div></div>
+  </div>
+</div>
+
+<!-- ═══ SETTINGS ═══ -->
+<div id="page-settings" class="page">
+  <div class="card">
+    <div class="card-title">帳戶管理</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+      <input type="text" id="new-account-name" placeholder="新帳戶名稱" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;flex:1;min-width:150px">
+      <button class="btn btn-primary btn-sm" onclick="createAccount()">建立帳戶</button>
+    </div>
+    <div id="account-list"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">資料備份 / 還原</div>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:12px">匯出所有帳戶的完整 JSON 備份，或從備份檔還原。</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="exportJSON()">匯出 JSON 備份</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('json-restore').click()">匯入 JSON 還原</button>
+      <input type="file" id="json-restore" accept=".json" style="display:none" onchange="importJSON(event)">
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">自動備份提醒</div>
+    <div class="form-group" style="max-width:300px">
+      <label>每累積幾筆新交易提醒備份</label>
+      <input type="number" id="backup-threshold" min="1" value="10" onchange="saveSettings()" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px">
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">盤別自動偵測時區</div>
+    <div class="form-group" style="max-width:300px">
+      <label>時區 (UTC offset)</label>
+      <select id="tz-offset" onchange="saveSettings()" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px">
+        <option value="8">UTC+8 台灣</option><option value="9">UTC+9 日本</option><option value="0">UTC+0 倫敦</option><option value="-5">UTC-5 紐約</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="detail-modal"><div class="modal"><div class="modal-title" id="modal-title"></div><div id="modal-body" style="font-size:13px;line-height:1.8"></div><div class="btn-row" style="justify-content:flex-end"><button class="btn btn-secondary btn-sm" onclick="closeModal()">關閉</button></div></div></div>
+
+<!-- JOURNAL MODAL -->
+<div class="modal-overlay" id="journal-modal"><div class="modal"><div class="modal-title" id="jm-title">新增覆盤</div><div class="form-group" style="margin-bottom:12px"><label>日期</label><input type="date" id="jm-date" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;width:200px"></div><div class="form-group" style="margin-bottom:12px"><label>類型</label><select id="jm-type" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;width:200px"><option value="daily">每日覆盤</option><option value="weekly">每週覆盤</option></select></div><div class="form-group"><label>內容</label><textarea id="jm-content" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text);font-size:13px;min-height:200px;width:100%;font-family:inherit;resize:vertical" placeholder="今日交易表現、情緒狀態、市場觀察、改進計畫..."></textarea></div><input type="hidden" id="jm-edit-id"><div class="btn-row"><button class="btn btn-primary" onclick="saveJournal()">儲存</button><button class="btn btn-secondary" onclick="closeJournalModal()">取消</button></div></div></div>
+
+<!-- BACKUP TOAST -->
+<div class="toast" id="backup-toast"><div class="toast-title">備份提醒</div><div class="toast-body" id="toast-body"></div><div style="display:flex;gap:6px"><button class="btn btn-primary btn-sm" onclick="exportJSON();hideToast()">立即備份</button><button class="btn btn-secondary btn-sm" onclick="dismissBackup()">稍後提醒</button></div></div>
+
+<script>
+// ════════════════════════════════════════
+// DATA LAYER — Multi-account
+// ════════════════════════════════════════
+const APP_KEY = 'tj_app';
+let app = JSON.parse(localStorage.getItem(APP_KEY) || 'null') || {
+  accounts: [{ id:'default', name:'預設帳戶' }],
+  currentAccount: 'default',
+  theme: 'dark',
+  settings: { backupThreshold:10, tzOffset:8, lastBackupCount:0 }
+};
+function getAccKey(suffix) { return 'tj_' + app.currentAccount + '_' + suffix; }
+let trades = JSON.parse(localStorage.getItem(getAccKey('trades')) || '[]');
+let journals = JSON.parse(localStorage.getItem(getAccKey('journals')) || '[]');
+let rules = localStorage.getItem(getAccKey('rules')) || '';
+
+function saveApp() { localStorage.setItem(APP_KEY, JSON.stringify(app)); }
+function saveTrades() { localStorage.setItem(getAccKey('trades'), JSON.stringify(trades)); checkBackupReminder(); }
+function saveJournals() { localStorage.setItem(getAccKey('journals'), JSON.stringify(journals)); }
+function saveRulesData() { localStorage.setItem(getAccKey('rules'), rules); }
+
+// ════════════════════════════════════════
+// ACCOUNT MANAGEMENT
+// ════════════════════════════════════════
+function renderAccountSel() {
+  const sel = document.getElementById('account-sel');
+  sel.innerHTML = app.accounts.map(a => '<option value="'+a.id+'" '+(a.id===app.currentAccount?'selected':'')+'>'+a.name+'</option>').join('');
+}
+function switchAccount(id) {
+  app.currentAccount = id; saveApp();
+  trades = JSON.parse(localStorage.getItem(getAccKey('trades')) || '[]');
+  journals = JSON.parse(localStorage.getItem(getAccKey('journals')) || '[]');
+  rules = localStorage.getItem(getAccKey('rules')) || '';
+  renderAll();
+}
+function createAccount() {
+  const name = document.getElementById('new-account-name').value.trim();
+  if (!name) return;
+  const id = 'acc_' + Date.now();
+  app.accounts.push({ id, name }); saveApp();
+  document.getElementById('new-account-name').value = '';
+  renderAccountSel(); renderAccountList();
+}
+function deleteAccount(id) {
+  if (id === 'default') { alert('無法刪除預設帳戶'); return; }
+  if (!confirm('確定刪除此帳戶及所有資料？')) return;
+  app.accounts = app.accounts.filter(a => a.id !== id);
+  localStorage.removeItem('tj_'+id+'_trades');
+  localStorage.removeItem('tj_'+id+'_journals');
+  localStorage.removeItem('tj_'+id+'_rules');
+  if (app.currentAccount === id) app.currentAccount = 'default';
+  saveApp(); switchAccount(app.currentAccount);
+  renderAccountSel(); renderAccountList();
+}
+function renderAccountList() {
+  document.getElementById('account-list').innerHTML = app.accounts.map(a => '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)"><span style="font-size:13px">'+a.name+(a.id===app.currentAccount?' <span style="color:var(--green);font-size:11px">(目前使用)</span>':'')+'</span>'+(a.id!=='default'?'<button class="btn btn-danger btn-sm" onclick="deleteAccount(\''+a.id+'\')">刪除</button>':'')+'</div>').join('');
+}
+
+// ════════════════════════════════════════
+// THEME
+// ════════════════════════════════════════
+function applyTheme() { document.documentElement.setAttribute('data-theme', app.theme); }
+function toggleTheme() { app.theme = app.theme === 'dark' ? 'light' : 'dark'; saveApp(); applyTheme(); renderDashboard(); }
+applyTheme();
+
+// ════════════════════════════════════════
+// SETTINGS
+// ════════════════════════════════════════
+function loadSettings() {
+  document.getElementById('backup-threshold').value = app.settings.backupThreshold || 10;
+  document.getElementById('tz-offset').value = app.settings.tzOffset != null ? app.settings.tzOffset : 8;
+}
+function saveSettings() {
+  app.settings.backupThreshold = +document.getElementById('backup-threshold').value || 10;
+  app.settings.tzOffset = +document.getElementById('tz-offset').value;
+  saveApp();
+}
+
+// ════════════════════════════════════════
+// NAV
+// ════════════════════════════════════════
+document.querySelectorAll('.nav-tab').forEach(function(tab) { tab.addEventListener('click', function() { switchPage(tab.dataset.page); }); });
+function switchPage(page) {
+  document.querySelectorAll('.nav-tab').forEach(function(t) { t.classList.toggle('active', t.dataset.page === page); });
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.toggle('active', p.id === 'page-' + page); });
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'trades') renderTrades();
+  if (page === 'timeline') renderTimeline();
+  if (page === 'new-trade') initForm();
+  if (page === 'journal') renderJournals();
+  if (page === 'rules') document.getElementById('rules-editor').innerText = rules;
+  if (page === 'settings') { renderAccountList(); loadSettings(); }
+}
+
+// ════════════════════════════════════════
+// QUICK MODE
+// ════════════════════════════════════════
+var quickMode = true;
+function toggleQuickMode() {
+  quickMode = !quickMode;
+  document.getElementById('btn-toggle-mode').textContent = quickMode ? '完整模式' : '快速模式';
+  var fields = document.querySelectorAll('.detail-field');
+  for (var i = 0; i < fields.length; i++) fields[i].style.display = quickMode ? 'none' : '';
+}
+function initForm() {
+  if (!document.getElementById('edit-id').value) {
+    document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+    autoDetectSession();
+  }
+  document.getElementById('btn-copy-last').style.display = trades.length ? '' : 'none';
+  var fields = document.querySelectorAll('.detail-field');
+  for (var i = 0; i < fields.length; i++) fields[i].style.display = quickMode ? 'none' : '';
+}
+
+// ════════════════════════════════════════
+// AUTO SESSION DETECT (UTC+8 default)
+// ════════════════════════════════════════
+function autoDetectSession() {
+  var offset = app.settings.tzOffset != null ? app.settings.tzOffset : 8;
+  var now = new Date();
+  var localH = (now.getUTCHours() + offset + 24) % 24;
+  var sess = '美盤';
+  if (localH >= 6 && localH < 14) sess = '亞盤';
+  else if (localH >= 14 && localH < 20) sess = '歐盤';
+  document.getElementById('f-session').value = sess;
+}
+
+// ════════════════════════════════════════
+// COPY LAST TRADE
+// ════════════════════════════════════════
+function copyLastTrade() {
+  if (!trades.length) return;
+  var last = trades[trades.length - 1];
+  document.getElementById('f-symbol').value = last.symbol;
+  document.getElementById('f-session').value = last.session;
+  document.getElementById('f-setup').value = last.setup;
+  document.getElementById('f-direction').value = last.direction;
+}
+
+// ════════════════════════════════════════
+// STARS
+// ════════════════════════════════════════
+var currentRating = 3;
+document.querySelectorAll('#f-stars .star').forEach(function(star) {
+  star.addEventListener('click', function() { currentRating = +star.dataset.v; renderStars(); });
+  star.addEventListener('mouseenter', function() { hlStars(+star.dataset.v); });
+  star.addEventListener('mouseleave', function() { renderStars(); });
+});
+function renderStars() { hlStars(currentRating); }
+function hlStars(n) { document.querySelectorAll('#f-stars .star').forEach(function(s) { s.classList.toggle('active', +s.dataset.v <= n); }); }
+renderStars();
+
+// ════════════════════════════════════════
+// AUTO R:R
+// ════════════════════════════════════════
+['f-entry','f-sl','f-tp'].forEach(function(id) { document.getElementById(id).addEventListener('input', calcRR); });
+function calcRR() {
+  var e = +document.getElementById('f-entry').value, s = +document.getElementById('f-sl').value, t = +document.getElementById('f-tp').value;
+  if (e && s && t && s !== e) document.getElementById('f-rr').value = (Math.abs(t-e)/Math.abs(e-s)).toFixed(2);
+}
+
+// ════════════════════════════════════════
+// SCREENSHOTS
+// ════════════════════════════════════════
+var screenshots = [];
+document.getElementById('f-screenshot').addEventListener('change', function(e) {
+  Array.from(e.target.files).forEach(function(file) {
+    var reader = new FileReader();
+    reader.onload = function(ev) { screenshots.push(ev.target.result); renderSSPreviews(); };
+    reader.readAsDataURL(file);
+  });
+  e.target.value = '';
+});
+function renderSSPreviews() {
+  document.getElementById('ss-previews').innerHTML = screenshots.map(function(src, i) {
+    return '<div class="screenshot-preview"><img src="'+src+'"><button class="ss-remove" onclick="screenshots.splice('+i+',1);renderSSPreviews()">x</button></div>';
+  }).join('');
+}
+
+// ════════════════════════════════════════
+// SAVE / EDIT / DELETE TRADE
+// ════════════════════════════════════════
+function saveTrade() {
+  var entry = document.getElementById('f-entry').value;
+  if (!entry) { alert('請輸入 Entry'); return; }
+  var trade = {
+    id: document.getElementById('edit-id').value || Date.now().toString(),
+    date: document.getElementById('f-date').value,
+    symbol: document.getElementById('f-symbol').value || 'NAS100',
+    direction: document.getElementById('f-direction').value,
+    session: document.getElementById('f-session').value,
+    setup: document.getElementById('f-setup').value || 'Other',
+    entry: +entry,
+    sl: +document.getElementById('f-sl').value || null,
+    tp: +document.getElementById('f-tp').value || null,
+    rr: +document.getElementById('f-rr').value || null,
+    pnl: +document.getElementById('f-pnl').value || 0,
+    result: document.getElementById('f-result').value,
+    rating: currentRating,
+    reason: document.getElementById('f-reason').value,
+    notes: document.getElementById('f-notes').value,
+    screenshots: screenshots.slice()
+  };
+  var editId = document.getElementById('edit-id').value;
+  if (editId) { var idx = trades.findIndex(function(t) { return t.id === editId; }); if (idx >= 0) trades[idx] = trade; }
+  else trades.push(trade);
+  saveTrades(); resetForm(); switchPage('trades');
+}
+function resetForm() {
+  document.getElementById('edit-id').value = '';
+  document.getElementById('form-title').textContent = '新增交易';
+  ['f-date','f-entry','f-sl','f-tp','f-rr','f-pnl','f-reason','f-notes'].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('f-symbol').value = 'NAS100';
+  document.getElementById('f-direction').value = 'Long';
+  document.getElementById('f-setup').value = 'BOS+FVG';
+  document.getElementById('f-result').value = 'win';
+  currentRating = 3; renderStars(); screenshots = []; renderSSPreviews();
+}
+function editTrade(id) {
+  var t = trades.find(function(tr) { return tr.id === id; }); if (!t) return;
+  document.getElementById('edit-id').value = t.id;
+  document.getElementById('form-title').textContent = '編輯交易';
+  document.getElementById('f-date').value = t.date;
+  document.getElementById('f-symbol').value = t.symbol;
+  document.getElementById('f-direction').value = t.direction;
+  document.getElementById('f-session').value = t.session;
+  document.getElementById('f-setup').value = t.setup;
+  document.getElementById('f-entry').value = t.entry;
+  document.getElementById('f-sl').value = t.sl || '';
+  document.getElementById('f-tp').value = t.tp || '';
+  document.getElementById('f-rr').value = t.rr || '';
+  document.getElementById('f-pnl').value = t.pnl || '';
+  document.getElementById('f-result').value = t.result;
+  document.getElementById('f-reason').value = t.reason || '';
+  document.getElementById('f-notes').value = t.notes || '';
+  currentRating = t.rating || 3; renderStars();
+  screenshots = t.screenshots ? t.screenshots.slice() : []; renderSSPreviews();
+  // Show full mode for editing
+  quickMode = true; toggleQuickMode();
+  switchPage('new-trade');
+}
+function deleteTrade(id) {
+  if (!confirm('確定刪除？')) return;
+  trades = trades.filter(function(t) { return t.id !== id; }); saveTrades(); renderTrades();
+}
+
+// ════════════════════════════════════════
+// VIEW DETAIL
+// ════════════════════════════════════════
+function viewTrade(id) {
+  var t = trades.find(function(tr) { return tr.id === id; }); if (!t) return;
+  document.getElementById('modal-title').textContent = t.date + ' | ' + t.symbol + ' ' + t.direction;
+  var stars = '';
+  for (var i = 0; i < 5; i++) stars += i < t.rating ? '\u2605' : '\u2606';
+  var ssHtml = '';
+  if (t.screenshots && t.screenshots.length) {
+    ssHtml = '<div style="margin-top:12px">';
+    t.screenshots.forEach(function(s) { ssHtml += '<img src="'+s+'" style="max-width:100%;border-radius:8px;margin-bottom:8px;border:1px solid var(--border)">'; });
+    ssHtml += '</div>';
+  }
+  document.getElementById('modal-body').innerHTML =
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;margin-bottom:14px">' +
+    '<div><span style="color:var(--text2)">盤別：</span>'+t.session+'</div><div><span style="color:var(--text2)">策略：</span>'+t.setup+'</div>' +
+    '<div><span style="color:var(--text2)">Entry：</span>'+t.entry+'</div><div><span style="color:var(--text2)">SL：</span>'+(t.sl!=null?t.sl:'-')+'</div>' +
+    '<div><span style="color:var(--text2)">TP：</span>'+(t.tp!=null?t.tp:'-')+'</div><div><span style="color:var(--text2)">R:R：</span>'+(t.rr?t.rr.toFixed(2):'-')+'</div>' +
+    '<div><span style="color:var(--text2)">損益：</span><span class="'+(t.pnl>0?'pnl-pos':t.pnl<0?'pnl-neg':'pnl-zero')+'">'+(t.pnl>=0?'+':'')+t.pnl+'</span></div>' +
+    '<div><span style="color:var(--text2)">評分：</span><span style="color:var(--yellow)">'+stars+'</span></div></div>' +
+    '<div style="margin-bottom:10px"><strong style="color:var(--text2)">進場理由：</strong><br>'+(t.reason||'—').replace(/\n/g,'<br>')+'</div>' +
+    '<div><strong style="color:var(--text2)">交易心得：</strong><br>'+(t.notes||'—').replace(/\n/g,'<br>')+'</div>' + ssHtml;
+  document.getElementById('detail-modal').classList.add('active');
+}
+function closeModal() { document.getElementById('detail-modal').classList.remove('active'); }
+document.getElementById('detail-modal').addEventListener('click', function(e) { if (e.target===e.currentTarget) closeModal(); });
+
+// ════════════════════════════════════════
+// RENDER TRADES TABLE
+// ════════════════════════════════════════
+function renderTrades() {
+  var tbody = document.getElementById('trades-tbody');
+  var fDir = document.getElementById('filter-direction').value;
+  var fSes = document.getElementById('filter-session').value;
+  var fSet = document.getElementById('filter-setup').value;
+  var fRes = document.getElementById('filter-result').value;
+  var fSearch = document.getElementById('filter-search').value.toLowerCase();
+  var filtered = trades.filter(function(t) {
+    if (fDir && t.direction !== fDir) return false;
+    if (fSes && t.session !== fSes) return false;
+    if (fSet && t.setup !== fSet) return false;
+    if (fRes && t.result !== fRes) return false;
+    if (fSearch && !(t.symbol.toLowerCase().indexOf(fSearch)>=0||(t.reason||'').toLowerCase().indexOf(fSearch)>=0||(t.notes||'').toLowerCase().indexOf(fSearch)>=0)) return false;
+    return true;
+  }).sort(function(a,b) { return (b.date||'').localeCompare(a.date||'')||(+b.id - +a.id); });
+
+  var setups = []; trades.forEach(function(t) { if (setups.indexOf(t.setup)<0) setups.push(t.setup); });
+  var setupSel = document.getElementById('filter-setup');
+  var cv = setupSel.value;
+  setupSel.innerHTML = '<option value="">所有策略</option>'+setups.map(function(s) { return '<option value="'+s+'" '+(s===cv?'selected':'')+'>'+s+'</option>'; }).join('');
+
+  if (!filtered.length) { tbody.innerHTML=''; document.getElementById('trades-empty').style.display='block'; return; }
+  document.getElementById('trades-empty').style.display='none';
+  tbody.innerHTML = filtered.map(function(t) {
+    var pc = t.pnl>0?'pnl-pos':t.pnl<0?'pnl-neg':'pnl-zero';
+    var dc = t.direction==='Long'?'badge-long':'badge-short';
+    var st = ''; for(var i=0;i<5;i++) st += i<t.rating?'\u2605':'\u2606';
+    return '<tr><td>'+t.date+'</td><td><strong>'+t.symbol+'</strong></td><td><span class="badge '+dc+'">'+t.direction+'</span></td><td><span class="badge badge-session">'+t.session+'</span></td><td>'+t.setup+'</td><td>'+t.entry+'</td><td>'+(t.sl!=null?t.sl:'-')+'</td><td>'+(t.tp!=null?t.tp:'-')+'</td><td>'+(t.rr?t.rr.toFixed(2):'-')+'</td><td class="'+pc+'">'+(t.pnl>=0?'+':'')+t.pnl+'</td><td class="mini-stars">'+st+'</td><td class="action-btns"><button class="btn btn-secondary btn-sm" onclick="viewTrade(\''+t.id+'\')">查看</button><button class="btn btn-secondary btn-sm" onclick="editTrade(\''+t.id+'\')">編輯</button><button class="btn btn-danger btn-sm" onclick="deleteTrade(\''+t.id+'\')">刪除</button></td></tr>';
+  }).join('');
+}
+['filter-direction','filter-session','filter-setup','filter-result','filter-search'].forEach(function(id) { document.getElementById(id).addEventListener('input', renderTrades); });
+
+// ════════════════════════════════════════
+// TIMELINE
+// ════════════════════════════════════════
+function renderTimeline() {
+  var container = document.getElementById('timeline-container');
+  var sorted = trades.slice().sort(function(a,b) { return (b.date||'').localeCompare(a.date||'')||(+b.id - +a.id); });
+  if (!sorted.length) { container.innerHTML=''; document.getElementById('timeline-empty').style.display='block'; return; }
+  document.getElementById('timeline-empty').style.display='none';
+  container.innerHTML = sorted.map(function(t) {
+    var pc = t.pnl>0?'pnl-pos':t.pnl<0?'pnl-neg':'pnl-zero';
+    var thumb = (t.screenshots && t.screenshots.length) ? '<img class="tl-thumb" src="'+t.screenshots[0]+'">' : '';
+    return '<div class="tl-item '+t.result+'"><div class="tl-dot"></div><div class="tl-card" onclick="viewTrade(\''+t.id+'\')"><div class="tl-header"><div class="tl-date">'+t.date+'</div><div class="tl-meta"><span class="badge '+(t.direction==='Long'?'badge-long':'badge-short')+'">'+t.direction+'</span><span class="badge badge-session">'+t.session+'</span><strong>'+t.symbol+'</strong><span class="'+pc+'">'+(t.pnl>=0?'+':'')+t.pnl+'</span></div></div><div style="font-size:12px;color:var(--text2)">'+t.setup+' · Entry '+t.entry+' · R:R '+(t.rr?t.rr.toFixed(2):'-')+'</div>'+thumb+'</div></div>';
+  }).join('');
+}
+
+// ════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════
+var hmYear, hmMonth;
+(function() { var now = new Date(); hmYear = now.getFullYear(); hmMonth = now.getMonth(); })();
+
+function renderDashboard() {
+  var total = trades.length;
+  var wins = trades.filter(function(t){return t.result==='win'}).length;
+  var wr = total ? (wins/total*100).toFixed(1) : '0.0';
+  var totalPnl = trades.reduce(function(s,t){return s+(t.pnl||0)},0);
+  var rrTrades = trades.filter(function(t){return t.rr});
+  var avgRR = rrTrades.length ? (rrTrades.reduce(function(s,t){return s+t.rr},0)/rrTrades.length).toFixed(2) : '-';
+  var avgRat = total ? (trades.reduce(function(s,t){return s+(t.rating||0)},0)/total).toFixed(1) : '-';
+  var gp = trades.filter(function(t){return t.pnl>0}).reduce(function(s,t){return s+t.pnl},0);
+  var gl = Math.abs(trades.filter(function(t){return t.pnl<0}).reduce(function(s,t){return s+t.pnl},0));
+  var pf = gl ? (gp/gl).toFixed(2) : gp>0 ? '\u221E' : '-';
+
+  document.getElementById('stats-row').innerHTML =
+    '<div class="stat-card"><div class="stat-value">'+total+'</div><div class="stat-label">總交易數</div></div>' +
+    '<div class="stat-card"><div class="stat-value" style="color:'+(+wr>=50?'var(--green)':'var(--red)')+'">'+wr+'%</div><div class="stat-label">勝率</div></div>' +
+    '<div class="stat-card"><div class="stat-value" style="color:'+(totalPnl>=0?'var(--green)':'var(--red)')+'">'+(totalPnl>=0?'+':'')+totalPnl.toFixed(0)+'</div><div class="stat-label">總損益</div></div>' +
+    '<div class="stat-card"><div class="stat-value">'+avgRR+'</div><div class="stat-label">平均 R:R</div></div>' +
+    '<div class="stat-card"><div class="stat-value">'+pf+'</div><div class="stat-label">Profit Factor</div></div>' +
+    '<div class="stat-card"><div class="stat-value" style="color:var(--yellow)">'+avgRat+'</div><div class="stat-label">平均評分</div></div>';
+
+  // Rules reminder
+  var box = document.getElementById('rules-reminder-box');
+  if (rules.trim()) {
+    box.innerHTML = '<div class="rules-reminder"><strong>交易規則提醒</strong><br>'+rules.replace(/\n/g,'<br>')+'</div>';
+  } else { box.innerHTML = ''; }
+
+  renderHeatmap();
+  renderSessionStats();
+  drawPnlChart();
+  renderStratTable();
+}
+
+// ════════════════════════════════════════
+// HEATMAP
+// ════════════════════════════════════════
+function hmNav(dir) { hmMonth += dir; if(hmMonth<0){hmMonth=11;hmYear--} if(hmMonth>11){hmMonth=0;hmYear++} renderHeatmap(); }
+function renderHeatmap() {
+  document.getElementById('hm-month-label').textContent = hmYear + ' 年 ' + (hmMonth+1) + ' 月';
+  document.getElementById('hm-weekday-headers').innerHTML = ['日','一','二','三','四','五','六'].map(function(d){ return '<div class="hm-header">'+d+'</div>'; }).join('');
+  var firstDay = new Date(hmYear, hmMonth, 1).getDay();
+  var daysInMonth = new Date(hmYear, hmMonth+1, 0).getDate();
+  var dayPnl = {};
+  trades.forEach(function(t) {
+    if (!t.date) return;
+    var parts = t.date.split('-'); var y=+parts[0], m=+parts[1], d=+parts[2];
+    if (y === hmYear && m-1 === hmMonth) dayPnl[d] = (dayPnl[d]||0) + (t.pnl||0);
+  });
+  var vals = Object.keys(dayPnl).map(function(k){return Math.abs(dayPnl[k])});
+  var maxAbs = Math.max(1, Math.max.apply(null, vals.length ? vals : [1]));
+  var cells = '';
+  for (var i = 0; i < firstDay; i++) cells += '<div class="hm-cell empty"></div>';
+  for (var d = 1; d <= daysInMonth; d++) {
+    var pnl = dayPnl[d];
+    var bg = 'var(--surface2)';
+    var title = (hmMonth+1)+'/'+d;
+    if (pnl !== undefined) {
+      var intensity = Math.min(1, Math.abs(pnl) / maxAbs);
+      var alpha = (0.2 + intensity * 0.8).toFixed(2);
+      bg = pnl > 0 ? 'rgba(0,206,201,'+alpha+')' : pnl < 0 ? 'rgba(255,107,107,'+alpha+')' : 'var(--surface2)';
+      title += ' | '+(pnl>=0?'+':'')+pnl.toFixed(0);
+    }
+    cells += '<div class="hm-cell" style="background:'+bg+'" title="'+title+'">'+d+'</div>';
+  }
+  document.getElementById('hm-grid').innerHTML = cells;
+}
+
+// ════════════════════════════════════════
+// SESSION STATS
+// ════════════════════════════════════════
+function renderSessionStats() {
+  var sessions = ['亞盤','歐盤','美盤'];
+  document.getElementById('session-cards').innerHTML = sessions.map(function(s) {
+    var st = trades.filter(function(t){ return t.session === s; });
+    var total = st.length;
+    var wins = st.filter(function(t){ return t.result === 'win'; }).length;
+    var pnl = st.reduce(function(sum,t){ return sum + (t.pnl||0); }, 0);
+    var wr = total ? (wins/total*100).toFixed(1) : '0.0';
+    return '<div class="sess-card"><div class="sess-name">'+s+'</div><div class="sess-wr" style="color:'+(+wr>=50?'var(--green)':'var(--red)')+'">'+wr+'%</div><div class="sess-detail">'+total+' 筆 · '+(pnl>=0?'+':'')+pnl.toFixed(0)+'</div></div>';
+  }).join('');
+}
+
+// ════════════════════════════════════════
+// PNL CHART
+// ════════════════════════════════════════
+function drawPnlChart() {
+  var canvas = document.getElementById('pnlChart');
+  var ctx = canvas.getContext('2d');
+  var rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width=rect.width*2; canvas.height=rect.height*2;
+  canvas.style.width=rect.width+'px'; canvas.style.height=rect.height+'px';
+  ctx.scale(2,2);
+  var W=rect.width, H=rect.height;
+  ctx.clearRect(0,0,W,H);
+  if(!trades.length){ctx.fillStyle='#8b8fa3';ctx.font='13px sans-serif';ctx.textAlign='center';ctx.fillText('尚無數據',W/2,H/2);return}
+  var sorted=trades.slice().sort(function(a,b){return (a.date||'').localeCompare(b.date||'')||(+a.id - +b.id)});
+  var cum=0; var pts=[0]; sorted.forEach(function(t){cum+=(t.pnl||0);pts.push(cum)});
+  var pad={t:16,r:16,b:24,l:50};
+  var minV=Math.min.apply(null,[0].concat(pts)), maxV=Math.max.apply(null,[0].concat(pts)), range=maxV-minV||1;
+  var xStep=(W-pad.l-pad.r)/(pts.length-1||1);
+  function toY(v){return pad.t+(1-(v-minV)/range)*(H-pad.t-pad.b)}
+  ctx.strokeStyle=app.theme==='light'?'#e0e3eb':'#2e3345';ctx.lineWidth=.5;
+  for(var i=0;i<=4;i++){var y=pad.t+i*(H-pad.t-pad.b)/4;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();ctx.fillStyle='#8b8fa3';ctx.font='9px sans-serif';ctx.textAlign='right';ctx.fillText((maxV-i*range/4).toFixed(0),pad.l-6,y+3)}
+  if(minV<0&&maxV>0){var y0=toY(0);ctx.strokeStyle='#555';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(pad.l,y0);ctx.lineTo(W-pad.r,y0);ctx.stroke();ctx.setLineDash([])}
+  ctx.beginPath();ctx.moveTo(pad.l,toY(0));for(var j=0;j<pts.length;j++)ctx.lineTo(pad.l+j*xStep,toY(pts[j]));ctx.lineTo(pad.l+(pts.length-1)*xStep,toY(0));ctx.closePath();
+  var grad=ctx.createLinearGradient(0,pad.t,0,H-pad.b);
+  if(cum>=0){grad.addColorStop(0,'rgba(0,206,201,.25)');grad.addColorStop(1,'rgba(0,206,201,0)')}else{grad.addColorStop(0,'rgba(255,107,107,0)');grad.addColorStop(1,'rgba(255,107,107,.25)')}
+  ctx.fillStyle=grad;ctx.fill();
+  ctx.beginPath();for(var k=0;k<pts.length;k++){k?ctx.lineTo(pad.l+k*xStep,toY(pts[k])):ctx.moveTo(pad.l,toY(pts[k]))}
+  ctx.strokeStyle=cum>=0?'#00cec9':'#ff6b6b';ctx.lineWidth=2;ctx.stroke();
+  var lx=pad.l+(pts.length-1)*xStep,ly=toY(pts[pts.length-1]);
+  ctx.beginPath();ctx.arc(lx,ly,3,0,Math.PI*2);ctx.fillStyle=cum>=0?'#00cec9':'#ff6b6b';ctx.fill();
+}
+
+// ════════════════════════════════════════
+// STRATEGY TABLE
+// ════════════════════════════════════════
+function renderStratTable() {
+  var map = {};
+  trades.forEach(function(t) {
+    if (!map[t.setup]) map[t.setup] = {wins:0,total:0,rrS:0,rrC:0};
+    map[t.setup].total++; if(t.result==='win') map[t.setup].wins++;
+    if(t.rr){map[t.setup].rrS+=t.rr;map[t.setup].rrC++}
+  });
+  var body = document.querySelector('#strat-table tbody');
+  var keys = Object.keys(map).sort(function(a,b){return map[b].total-map[a].total});
+  if(!keys.length){body.innerHTML='<tr><td colspan="5" style="text-align:center;color:var(--text2);padding:24px">尚無數據</td></tr>';return}
+  body.innerHTML = keys.map(function(n){var d=map[n];var w=(d.wins/d.total*100).toFixed(1);var r=d.rrC?(d.rrS/d.rrC).toFixed(2):'-';return '<tr><td><strong>'+n+'</strong></td><td>'+d.total+'</td><td style="color:'+(+w>=50?'var(--green)':'var(--red)')+'">'+w+'%</td><td><div class="strat-bar-bg"><div class="strat-bar" style="width:'+w+'%"></div></div></td><td>'+r+'</td></tr>'}).join('');
+}
+
+// ════════════════════════════════════════
+// JOURNAL
+// ════════════════════════════════════════
+function renderJournals() {
+  var type = document.getElementById('journal-type').value;
+  var filtered = journals.filter(function(j){return j.type===type}).sort(function(a,b){return b.date.localeCompare(a.date)});
+  if (!filtered.length) { document.getElementById('journal-list').innerHTML=''; document.getElementById('journal-empty').style.display='block'; return; }
+  document.getElementById('journal-empty').style.display='none';
+  document.getElementById('journal-list').innerHTML = filtered.map(function(j) {
+    return '<div class="journal-entry"><div class="je-date"><span>'+j.date+' · '+(j.type==='daily'?'每日覆盤':'每週覆盤')+'</span><div style="display:flex;gap:4px"><button class="btn btn-secondary btn-sm" onclick="editJournal(\''+j.id+'\')">編輯</button><button class="btn btn-danger btn-sm" onclick="deleteJournal(\''+j.id+'\')">刪除</button></div></div><div class="je-body">'+j.content.replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div></div>';
+  }).join('');
+}
+document.getElementById('journal-type').addEventListener('change', renderJournals);
+function openJournalEditor() {
+  document.getElementById('jm-title').textContent='新增覆盤';
+  document.getElementById('jm-date').value=new Date().toISOString().slice(0,10);
+  document.getElementById('jm-type').value=document.getElementById('journal-type').value;
+  document.getElementById('jm-content').value='';
+  document.getElementById('jm-edit-id').value='';
+  document.getElementById('journal-modal').classList.add('active');
+}
+function editJournal(id) {
+  var j=journals.find(function(x){return x.id===id});if(!j)return;
+  document.getElementById('jm-title').textContent='編輯覆盤';
+  document.getElementById('jm-date').value=j.date;
+  document.getElementById('jm-type').value=j.type;
+  document.getElementById('jm-content').value=j.content;
+  document.getElementById('jm-edit-id').value=j.id;
+  document.getElementById('journal-modal').classList.add('active');
+}
+function saveJournal() {
+  var content=document.getElementById('jm-content').value.trim();
+  if(!content){alert('請輸入覆盤內容');return}
+  var entry={id:document.getElementById('jm-edit-id').value||Date.now().toString(),date:document.getElementById('jm-date').value,type:document.getElementById('jm-type').value,content:content};
+  var editId=document.getElementById('jm-edit-id').value;
+  if(editId){var idx=journals.findIndex(function(j){return j.id===editId});if(idx>=0)journals[idx]=entry}else journals.push(entry);
+  saveJournals();closeJournalModal();renderJournals();
+}
+function deleteJournal(id){if(!confirm('確定刪除？'))return;journals=journals.filter(function(j){return j.id!==id});saveJournals();renderJournals()}
+function closeJournalModal(){document.getElementById('journal-modal').classList.remove('active')}
+document.getElementById('journal-modal').addEventListener('click',function(e){if(e.target===e.currentTarget)closeJournalModal()});
+
+// ════════════════════════════════════════
+// RULES
+// ════════════════════════════════════════
+function saveRules(){rules=document.getElementById('rules-editor').innerText;saveRulesData();alert('規則已儲存')}
+
+// ════════════════════════════════════════
+// BACKUP / RESTORE
+// ════════════════════════════════════════
+function exportJSON() {
+  var data={app:app,accounts:{}};
+  app.accounts.forEach(function(a){
+    data.accounts[a.id]={
+      trades:JSON.parse(localStorage.getItem('tj_'+a.id+'_trades')||'[]'),
+      journals:JSON.parse(localStorage.getItem('tj_'+a.id+'_journals')||'[]'),
+      rules:localStorage.getItem('tj_'+a.id+'_rules')||''
+    };
+  });
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='trading_journal_backup_'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  app.settings.lastBackupCount=trades.length;saveApp();
+}
+function importJSON(e) {
+  var file=e.target.files[0];if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      var data=JSON.parse(ev.target.result);
+      if(!data.app||!data.accounts)throw new Error('格式錯誤');
+      if(!confirm('匯入將覆蓋所有資料，確定？'))return;
+      localStorage.setItem(APP_KEY,JSON.stringify(data.app));
+      Object.keys(data.accounts).forEach(function(id){
+        var d=data.accounts[id];
+        localStorage.setItem('tj_'+id+'_trades',JSON.stringify(d.trades||[]));
+        localStorage.setItem('tj_'+id+'_journals',JSON.stringify(d.journals||[]));
+        localStorage.setItem('tj_'+id+'_rules',d.rules||'');
+      });
+      location.reload();
+    }catch(err){alert('備份檔格式錯誤：'+err.message)}
+  };
+  reader.readAsText(file);e.target.value='';
+}
+
+// ════════════════════════════════════════
+// BACKUP REMINDER
+// ════════════════════════════════════════
+function checkBackupReminder() {
+  var threshold=app.settings.backupThreshold||10;
+  var lastCount=app.settings.lastBackupCount||0;
+  var diff=trades.length-lastCount;
+  if(diff>=threshold){
+    document.getElementById('toast-body').textContent='你已新增 '+diff+' 筆交易，建議備份資料。';
+    document.getElementById('backup-toast').classList.add('show');
+  }
+}
+function hideToast(){document.getElementById('backup-toast').classList.remove('show')}
+function dismissBackup(){app.settings.lastBackupCount=trades.length;saveApp();hideToast()}
+
+// ════════════════════════════════════════
+// CSV EXPORT
+// ════════════════════════════════════════
+function exportCSV() {
+  if(!trades.length){alert('沒有紀錄');return}
+  var h=['日期','品種','方向','盤別','策略','Entry','SL','TP','R:R','損益','結果','評分','進場理由','交易心得'];
+  var rows=trades.map(function(t){return[t.date,t.symbol,t.direction,t.session,t.setup,t.entry,t.sl!=null?t.sl:'',t.tp!=null?t.tp:'',t.rr?t.rr.toFixed(2):'',t.pnl,t.result,t.rating,'"'+(t.reason||'').replace(/"/g,'""')+'"','"'+(t.notes||'').replace(/"/g,'""')+'"']});
+  var csv='\uFEFF'+[h.join(',')].concat(rows.map(function(r){return r.join(',')})).join('\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='trading_journal_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+
+// ════════════════════════════════════════
+// CSV IMPORT
+// ════════════════════════════════════════
+var csvRawRows=[],csvHeaders=[],csvMapping={},importData=[];
+var FIELD_DEFS=[
+  {key:'date',label:'日期',patterns:['date','日期','time','時間','open time','close time']},
+  {key:'symbol',label:'品種',patterns:['symbol','品種','pair','instrument','asset','標的','商品']},
+  {key:'direction',label:'方向',patterns:['direction','方向','side','type','buy/sell','long/short','action','b/s']},
+  {key:'session',label:'盤別',patterns:['session','盤別','盤','market session','時段']},
+  {key:'setup',label:'策略',patterns:['setup','策略','strategy','pattern','模式','entry type']},
+  {key:'entry',label:'Entry',patterns:['entry','進場','open','open price','entry price','進場價']},
+  {key:'sl',label:'SL',patterns:['sl','stop','stoploss','stop loss','止損','止損價']},
+  {key:'tp',label:'TP',patterns:['tp','target','take profit','takeprofit','止盈','止盈價','目標']},
+  {key:'rr',label:'R:R',patterns:['rr','r:r','risk reward','risk/reward','風報比','盈虧比']},
+  {key:'pnl',label:'損益',patterns:['pnl','p&l','profit','loss','損益','profit/loss','net','獲利','淨損益','amount']},
+  {key:'result',label:'結果',patterns:['result','結果','outcome','win/loss','status']},
+  {key:'rating',label:'評分',patterns:['rating','評分','score','grade','execution','星']},
+  {key:'reason',label:'理由',patterns:['reason','理由','進場理由','entry reason','rationale','analysis','分析']},
+  {key:'notes',label:'心得',patterns:['notes','心得','交易心得','comment','remarks','備註','memo','筆記','review']}
+];
+var dropZone=document.getElementById('drop-zone');
+dropZone.addEventListener('dragover',function(e){e.preventDefault();dropZone.classList.add('dragover')});
+dropZone.addEventListener('dragleave',function(){dropZone.classList.remove('dragover')});
+dropZone.addEventListener('drop',function(e){e.preventDefault();dropZone.classList.remove('dragover');if(e.dataTransfer.files.length)handleCSVFile(e.dataTransfer.files[0])});
+document.getElementById('csv-file').addEventListener('change',function(e){if(e.target.files.length)handleCSVFile(e.target.files[0])});
+function handleCSVFile(file){var r=new FileReader();r.onload=function(e){var t=e.target.result;if(/[\ufffd]{3,}/.test(t)){var r2=new FileReader();r2.onload=function(e2){parseCSVText(e2.target.result)};r2.readAsText(file,'Big5');return}parseCSVText(t)};r.readAsText(file,'UTF-8')}
+function parseCSVText(text){text=text.replace(/^\uFEFF/,'');var fl=text.split('\n')[0];var d=(fl.split('\t').length>fl.split(',').length)?'\t':',';var rows=parseCSVRows(text,d);if(rows.length<2){alert('資料不足');return}csvHeaders=rows[0].map(function(h){return h.trim()});csvRawRows=rows.slice(1).filter(function(r){return r.some(function(c){return c.trim()})});csvMapping={};FIELD_DEFS.forEach(function(fd){var bi=-1;for(var i=0;i<csvHeaders.length;i++){var h=csvHeaders[i].toLowerCase().replace(/[_\s\-\.]/g,'');for(var j=0;j<fd.patterns.length;j++){var p=fd.patterns[j].replace(/[_\s\-\.\/]/g,'');if(h===p||h.indexOf(p)>=0){bi=i;break}}if(bi>=0)break}csvMapping[fd.key]=bi});document.getElementById('csv-col-count').textContent=csvHeaders.length+' 欄 · '+csvRawRows.length+' 筆';renderMappingGrid();goImportStep(2)}
+function parseCSVRows(text,d){var rows=[],row=[],cell='',inQ=false;for(var i=0;i<text.length;i++){var c=text[i];if(inQ){if(c==='"'&&text[i+1]==='"'){cell+='"';i++}else if(c==='"')inQ=false;else cell+=c}else{if(c==='"')inQ=true;else if(c===d){row.push(cell);cell=''}else if(c==='\n'||(c==='\r'&&text[i+1]==='\n')){row.push(cell);cell='';rows.push(row);row=[];if(c==='\r')i++}else if(c==='\r'){row.push(cell);cell='';rows.push(row);row=[]}else cell+=c}}if(cell||row.length){row.push(cell);rows.push(row)}return rows}
+function renderMappingGrid(){var g=document.getElementById('mapping-grid');g.innerHTML=FIELD_DEFS.map(function(fd){var opts='<option value="-1">— 略 —</option>';csvHeaders.forEach(function(h,i){opts+='<option value="'+i+'" '+(csvMapping[fd.key]===i?'selected':'')+'>'+h+'</option>'});return '<div class="field-label">'+fd.label+'</div><div class="arrow">\u2190</div><select onchange="csvMapping[\''+fd.key+'\']=+this.value">'+opts+'</select>'}).join('')}
+function goImportStep(n){[1,2,3,4].forEach(function(i){document.getElementById('import-step'+i).style.display=i===n?'block':'none';var s=document.getElementById('step'+i);s.classList.remove('active','done');if(i<n)s.classList.add('done');if(i===n)s.classList.add('active')})}
+function applyMappingAndPreview(){importData=csvRawRows.map(function(row){function get(k){var ci=csvMapping[k];return(ci>=0&&ci<row.length)?row[ci].trim():''}var dir=get('direction');if(/buy|long|多|做多/i.test(dir))dir='Long';else if(/sell|short|空|做空/i.test(dir))dir='Short';else if(!dir)dir='Long';var sess=get('session');if(/asia|亞|asian/i.test(sess))sess='亞盤';else if(/europe|london|歐|eu/i.test(sess))sess='歐盤';else if(/us|ny|new york|美|america/i.test(sess))sess='美盤';else if(!sess)sess='美盤';var res=get('result');if(/win|profit|獲利|盈|won|tp/i.test(res))res='win';else if(/loss|虧|lose|lost|sl/i.test(res))res='loss';else if(/be|break|even|打平|平/i.test(res))res='be';else{var pp=parseFloat(get('pnl'));res=isNaN(pp)?'win':pp>0?'win':pp<0?'loss':'be'}var ds=get('date');if(ds){var dd=new Date(ds);if(!isNaN(dd.getTime()))ds=dd.toISOString().slice(0,10)}else ds=new Date().toISOString().slice(0,10);var en=parseFloat(get('entry')),sl=parseFloat(get('sl')),tp=parseFloat(get('tp'));var rr=parseFloat(get('rr'));if(isNaN(rr)&&!isNaN(en)&&!isNaN(sl)&&!isNaN(tp)&&sl!==en)rr=Math.abs(tp-en)/Math.abs(en-sl);return{_selected:true,date:ds,symbol:get('symbol')||'NAS100',direction:dir,session:sess,setup:get('setup')||'Other',entry:isNaN(en)?'':en,sl:isNaN(sl)?'':sl,tp:isNaN(tp)?'':tp,rr:isNaN(rr)?'':+rr.toFixed(2),pnl:parseFloat(get('pnl'))||0,result:res,rating:Math.min(5,Math.max(1,parseInt(get('rating'))||3)),reason:get('reason'),notes:get('notes')}});renderImportPreview();goImportStep(3)}
+function renderImportPreview(){var tb=document.getElementById('import-tbody');document.getElementById('preview-total').textContent=importData.length;document.getElementById('preview-selected').textContent=importData.filter(function(d){return d._selected}).length;var dO='<option value="Long">Long</option><option value="Short">Short</option>';var sO='<option value="亞盤">亞盤</option><option value="歐盤">歐盤</option><option value="美盤">美盤</option>';var rO='<option value="win">Win</option><option value="loss">Loss</option><option value="be">B/E</option>';tb.innerHTML=importData.map(function(d,i){return '<tr><td><input type="checkbox" '+(d._selected?'checked':'')+' onchange="importData['+i+']._selected=this.checked;updIC()" style="accent-color:var(--accent)"></td><td><input type="date" value="'+d.date+'" onchange="importData['+i+'].date=this.value" style="min-width:100px"></td><td><input value="'+d.symbol+'" onchange="importData['+i+'].symbol=this.value" style="min-width:60px"></td><td><select onchange="importData['+i+'].direction=this.value">'+dO.replace('value="'+d.direction+'"','value="'+d.direction+'" selected')+'</select></td><td><select onchange="importData['+i+'].session=this.value">'+sO.replace('value="'+d.session+'"','value="'+d.session+'" selected')+'</select></td><td><input value="'+d.setup+'" onchange="importData['+i+'].setup=this.value" style="min-width:70px"></td><td><input type="number" step="any" value="'+d.entry+'" onchange="importData['+i+'].entry=+this.value||0" style="min-width:60px"></td><td><input type="number" step="any" value="'+d.sl+'" onchange="importData['+i+'].sl=+this.value||0" style="min-width:55px"></td><td><input type="number" step="any" value="'+d.tp+'" onchange="importData['+i+'].tp=+this.value||0" style="min-width:55px"></td><td><input type="number" step="any" value="'+d.rr+'" onchange="importData['+i+'].rr=+this.value||0" style="min-width:45px"></td><td><input type="number" step="any" value="'+d.pnl+'" onchange="importData['+i+'].pnl=+this.value||0" style="min-width:55px"></td><td><select onchange="importData['+i+'].result=this.value">'+rO.replace('value="'+d.result+'"','value="'+d.result+'" selected')+'</select></td><td><input type="number" min="1" max="5" value="'+d.rating+'" onchange="importData['+i+'].rating=Math.min(5,Math.max(1,+this.value||3))" style="min-width:35px"></td><td><input value="'+(d.reason||'')+'" onchange="importData['+i+'].reason=this.value" style="min-width:80px"></td><td><input value="'+(d.notes||'')+'" onchange="importData['+i+'].notes=this.value" style="min-width:80px"></td><td><button class="row-del" onclick="importData.splice('+i+',1);renderImportPreview()">\u2715</button></td></tr>'}).join('')}
+function updIC(){document.getElementById('preview-selected').textContent=importData.filter(function(d){return d._selected}).length}
+document.getElementById('select-all-import').addEventListener('change',function(){var c=this.checked;importData.forEach(function(d){d._selected=c});renderImportPreview()});
+function deleteSelectedImport(){var n=importData.filter(function(d){return d._selected}).length;if(!n)return;if(!confirm('刪除 '+n+' 筆？'))return;importData=importData.filter(function(d){return!d._selected});renderImportPreview()}
+function confirmImport(){var toI=importData.filter(function(d){return d._selected});if(!toI.length){alert('請選取至少一筆');return}if(document.getElementById('import-mode').value==='replace'){if(!confirm('將取代所有紀錄，確定？'))return;trades=[]}toI.forEach(function(d){trades.push({id:Date.now().toString()+Math.random().toString(36).slice(2,8),date:d.date,symbol:d.symbol,direction:d.direction,session:d.session,setup:d.setup,entry:d.entry||0,sl:d.sl||null,tp:d.tp||null,rr:d.rr||null,pnl:d.pnl||0,result:d.result,rating:d.rating,reason:d.reason||'',notes:d.notes||'',screenshots:[]})});saveTrades();document.getElementById('import-done-count').textContent=toI.length;goImportStep(4)}
+function resetImport(){csvRawRows=[];csvHeaders=[];csvMapping={};importData=[];document.getElementById('csv-file').value=''}
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+function renderAll() { renderAccountSel(); renderDashboard(); }
+renderAll(); loadSettings();
+window.addEventListener('resize',function(){if(document.getElementById('page-dashboard').classList.contains('active'))drawPnlChart()});
+</script>
+</body>
+</html>
